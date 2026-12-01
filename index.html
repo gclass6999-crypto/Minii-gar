@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6e56">
+<link rel="icon" href="icon-192.png">
+<title>Дохио туслах</title>
+<style>
+:root{--bg:#fff;--fg:#2c2c2a;--mut:#5f5e5a;--card:#f1efe8;--acc:#0f6e56;--accfg:#fff;--bd:#d3d1c7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1e1d;--fg:#f1efe8;--mut:#b4b2a9;--card:#2c2c2a;--acc:#5dcaa5;--accfg:#04342c;--bd:#444441}}
+:root[data-theme="dark"]{--bg:#1f1e1d;--fg:#f1efe8;--mut:#b4b2a9;--card:#2c2c2a;--acc:#5dcaa5;--accfg:#04342c;--bd:#444441}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+h1{font-size:20px;font-weight:500;margin:4px 0 12px}
+button,input{font:inherit;color:var(--fg)}
+button{border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:12px;cursor:pointer}
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg button{flex:1}
+.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+#out{min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:32px;font-weight:500;line-height:1.3;padding:16px;border-radius:16px;background:var(--card);margin-bottom:12px;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{padding:8px 14px}
+.grid{display:grid;gap:8px}.grid button{text-align:left;font-size:19px}
+.row{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}
+.note{font-size:14px;color:var(--mut);margin-top:12px}
+#mic{width:100%;font-size:20px;padding:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Дохио туслах</h1>
+<div class="seg"><button id="m1" class="on">Би хэлнэ</button><button id="m2">Сонсох</button></div>
+<div id="out">Хэллэгээ сонгоно уу</div>
+<section id="say">
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+<div class="row"><input id="txt" placeholder="Өөрөө бичих..."><button id="sp">Хэл</button></div>
+</section>
+<section id="hear" hidden>
+<button id="mic">Микрофон асаах</button>
+<p class="note">Нөгөө хүн ярихад яриа нь дээрх дэлгэцэнд бичвэр болж гарна.</p>
+</section>
+<p class="note" id="note"></p>
+</main>
+<script>
+const D={
+"Эмнэлэг":["Би өвдөж байна.","Эмч дуудаж өгнө үү.","Миний толгой өвдөж байна.","Миний гэдэс өвдөж байна.","Надад эм хэрэгтэй байна.","Би харшилтай."],
+"Дэлгүүр":["Энэ хэд вэ?","Үүнийг авна.","Картаар төлнө.","Бэлнээр төлнө.","Хямдрал байна уу?","Баярлалаа."],
+"Өдөр тутам":["Сайн байна уу?","Баярлалаа.","Уучлаарай.","Тийм.","Үгүй.","Би дүлий хүн байна. Бичиж харуулна уу."],
+"Яаралтай":["Надад тусламж хэрэгтэй байна!","Түргэн тусламж дуудна уу!","Цагдаа дуудна уу!","Гал гарлаа!","Би төөрчихлөө.","Надтай хамт байгаарай."]
+};
+let cat="Эмнэлэг";
+const $=id=>document.getElementById(id);
+function show(t){$("out").textContent=t}
+function speak(t){
+show(t);
+if(!("speechSynthesis" in window)){$("note").textContent="Энэ хөтөч дуу гаргах боломжгүй. Дэлгэцийг харуулна уу.";return}
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(t);u.lang="mn-MN";u.rate=0.9;
+const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith("mn"));
+if(v)u.voice=v;
+speechSynthesis.speak(u);
+}
+function checkVoice(){
+if(!("speechSynthesis" in window))return;
+const has=speechSynthesis.getVoices().some(x=>x.lang.toLowerCase().startsWith("mn"));
+$("note").textContent=has?"":"Анхаар: энэ төхөөрөмжид Монгол дуу олдсонгүй. Дуу буруу гарч магадгүй тул дэлгэцийг харуулна уу.";
+}
+function render(){
+$("chips").innerHTML="";$("grid").innerHTML="";
+Object.keys(D).forEach(k=>{
+const b=document.createElement("button");b.textContent=k;if(k===cat)b.className="on";
+b.onclick=()=>{cat=k;render()};$("chips").appendChild(b);
+});
+D[cat].forEach(p=>{
+const b=document.createElement("button");b.textContent=p;b.onclick=()=>speak(p);$("grid").appendChild(b);
+});
+}
+function mode(m){
+$("say").hidden=m!==1;$("hear").hidden=m!==2;
+$("m1").className=m===1?"on":"";$("m2").className=m===2?"on":"";
+show(m===1?"Хэллэгээ сонгоно уу":"Ярианыг энд харуулна");
+}
+$("m1").onclick=()=>mode(1);$("m2").onclick=()=>mode(2);
+$("sp").onclick=()=>{const t=$("txt").value.trim();if(t)speak(t)};
+$("txt").addEventListener("keydown",e=>{if(e.key==="Enter"){const t=$("txt").value.trim();if(t)speak(t)}});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,on=false;
+$("mic").onclick=()=>{
+if(!SR){$("note").textContent="Энэ хөтөч яриа таних боломжгүй. Утсан дээрээ Chrome ашиглаж үзнэ үү.";return}
+if(on){rec.stop();return}
+rec=new SR();rec.lang="mn-MN";rec.continuous=true;rec.interimResults=true;
+rec.onstart=()=>{on=true;$("mic").textContent="Зогсоох";$("mic").className="on";$("note").textContent=""};
+rec.onend=()=>{on=false;$("mic").textContent="Микрофон асаах";$("mic").className=""};
+rec.onerror=e=>{$("note").textContent=e.error==="not-allowed"?"Микрофоны зөвшөөрөл өгөөгүй эсвэл хөтөч хориглосон байна.":"Яриа таних алдаа: "+e.error};
+rec.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;show(s)};
+rec.start();
+};
+if("speechSynthesis" in window){speechSynthesis.onvoiceschanged=checkVoice;checkVoice()}
+render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>
